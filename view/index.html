@@ -112,7 +112,7 @@ input{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px 
 <div id="err"></div>
 <div id="app"></div>
 <section class="pn pc-cond" style="margin-top:14px"><div class="pnh"><span>条件の変更</span><small>別の画面に移ります</small></div><div class="pnb" style="text-align:center"><a href="../settings/" style="font-size:16px;font-weight:700;color:var(--accent)">監視の条件を変える</a><details style="margin-top:8px;text-align:left;font-size:13px;color:var(--sub)"><summary>説明</summary><p style="margin:6px 0 0">施設、曜日、時間、期間を決める画面です。変えた内容は、次の巡回から反映されます。</p></details></div></section>
-<div style="text-align:center;font-size:11px;color:var(--sub);margin-bottom:12px">Ver 3.23</div>
+<div style="text-align:center;font-size:11px;color:var(--sub);margin-bottom:12px">Ver 3.26</div>
 <script>
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbyLqv0r-_GbPBCpS6LxMdhgQwhka3iFRBPMqqyH_fDuKdG-qlFwuFd40B6u2rrpHczk/exec';
 function devId(){
@@ -196,7 +196,7 @@ function exNote(){
   for (var id in c) { var e = c[id] && c[id].exclude; if (e) Object.keys(e).forEach(function(n){ if (e[n] && e[n].length) out.push({ n: n, t: shortFac(n) + 'は' + e[n].join('・') + '番' }); }); }
   if (!out.length) return '';
   out.sort(function(a, b){ return facOrd(a.n) - facOrd(b.n); });
-  return '「除」は、見ないコートを決めている施設です。' + out.map(function(o){ return esc(o.t); }).join('、') + 'を除いています。そのコートの空きは、一覧にも通知にも出ません。';
+  return '「除」は、個人専用など予約できないコートを除外している施設です。' + out.map(function(o){ return esc(o.t); }).join('、') + 'の空きは、一覧にも通知にも出ません。';
 }
 function exMark(f){ return hasExcl(f) ? '<small class="exm" title="除外コートがあります">除</small>' : ''; }
 function openFrom(f){ var d = new Date(TODAYS + 'T00:00:00'); d.setDate(d.getDate() + leadDays(f)); return dstr(d); }
