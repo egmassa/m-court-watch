@@ -10,6 +10,8 @@ body{padding:12px 12px 40px;max-width:760px;margin:0 auto}
 h3{margin:2px 0 10px;font-size:18px}
 button{font:inherit;font-size:14px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--fg);cursor:pointer;min-height:34px}
 button.on{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700}
+button.chipx{font-size:13px;padding:3px 9px;min-height:28px;border-radius:14px;background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700}
+.selrow{margin:6px 0 2px}
 button.sm{font-size:12px;padding:2px 8px;min-height:24px;margin-left:6px;color:var(--sub)}
 input{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#222;color:var(--fg);min-width:0;flex:1}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -110,7 +112,7 @@ input{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px 
 <div id="err"></div>
 <div id="app"></div>
 <section class="pn pc-cond" style="margin-top:14px"><div class="pnh"><span>条件の変更</span><small>別の画面に移ります</small></div><div class="pnb" style="text-align:center"><a href="../settings/" style="font-size:16px;font-weight:700;color:var(--accent)">監視の条件を変える</a><details style="margin-top:8px;text-align:left;font-size:13px;color:var(--sub)"><summary>説明</summary><p style="margin:6px 0 0">施設、曜日、時間、期間を決める画面です。変えた内容は、次の巡回から反映されます。</p></details></div></section>
-<div style="text-align:center;font-size:11px;color:var(--sub);margin-bottom:12px">Ver 3.22</div>
+<div style="text-align:center;font-size:11px;color:var(--sub);margin-bottom:12px">Ver 3.23</div>
 <script>
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbyLqv0r-_GbPBCpS6LxMdhgQwhka3iFRBPMqqyH_fDuKdG-qlFwuFd40B6u2rrpHczk/exec';
 function devId(){
@@ -123,12 +125,13 @@ function devId(){
     return v;
   } catch (e) { return ''; }
 }
-var KEY = 'courtview_key', FKEY = 'courtview_f', MKEY = 'courtview_mode';
+var KEY = 'courtview_key', FKEY = 'courtview_f', MKEY = 'courtview_mode', SKEY = 'courtview_solo';
+var SOLO = false; // 「1つだけ」モード: 施設ボタンを押すと、その1つだけが選ばれる
 var DATA = null, HOL = {}, selDay = null, MODE = 'cal', NOTIFY = null, COND_OPEN = false;
 var NOTIFY_DONE = false, F_BACKUP = null; // 通知から開いたとき、絞り込みを一時的に外したか(元の絞り込みを控えておく)
 var F = { site: 'all', wd: [], tb: [], fac: [] };
 try { var sf = JSON.parse(localStorage.getItem(FKEY) || 'null'); if (sf) F = Object.assign(F, sf); } catch (e) {}
-try { MODE = localStorage.getItem(MKEY) || 'cal'; } catch (e) {}
+try { MODE = localStorage.getItem(MKEY) || 'cal'; SOLO = localStorage.getItem(SKEY) === '1'; } catch (e) {}
 (function(){ var m = location.hash.match(/(?:^|[#&])n=([^&]+)/); if (m) { try { NOTIFY = decodeURIComponent(m[1]); } catch (e) {} } })();
 
 var WDN = ['日','月','火','水','木','金','土'];
@@ -142,6 +145,7 @@ var TBS = [
 ];
 
 function saveF(){ try { localStorage.setItem(FKEY, JSON.stringify(F)); } catch (e) {} }
+function saveSolo(){ try { localStorage.setItem(SKEY, SOLO ? '1' : '0'); } catch (e) {} }
 function saveMode(){ try { localStorage.setItem(MKEY, MODE); } catch (e) {} }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function sha256(t){
@@ -263,7 +267,7 @@ document.getElementById('app').onclick = function(e){
   var t = e.target.closest ? e.target.closest('[data-act]') : null;
   if (!t) return;
   var a = t.getAttribute('data-act'), v = t.getAttribute('data-v');
-  if (a !== 'restoreF' && a !== 'day' && a !== 'mode' && a !== 'refresh' && a !== 'logout') F_BACKUP = null; // 自分で絞り込みを変えたら、戻すボタンは出さない
+  if (a !== 'restoreF' && a !== 'day' && a !== 'mode' && a !== 'solo' && a !== 'refresh' && a !== 'logout') F_BACKUP = null; // 自分で絞り込みを変えたら、戻すボタンは出さない
   if (a === 'site') {
     // 「すべて」のタブは、絞り込みを全部解除する
     if (v === 'all') { F = { site: 'all', wd: [], tb: [], fac: [] }; saveF(); render(); return; }
@@ -277,7 +281,13 @@ document.getElementById('app').onclick = function(e){
   }
   else if (a === 'wd') { toggle(F.wd, Number(v)); saveF(); }
   else if (a === 'tb') { toggle(F.tb, v); saveF(); }
-  else if (a === 'fac') { toggle(F.fac, v); saveF(); }
+  else if (a === 'fac') {
+    // 1つだけモード: いま選んでいるのがその1つだけなら外す。それ以外は、その1つだけに切り替える
+    if (SOLO) F.fac = (F.fac.length === 1 && F.fac[0] === v) ? [] : [v];
+    else toggle(F.fac, v);
+    saveF();
+  }
+  else if (a === 'solo') { SOLO = !SOLO; saveSolo(); }
   else if (a === 'clr') {
     if (v === 'wd') F.wd = [];
     else if (v === 'tb') F.tb = [];
@@ -419,10 +429,19 @@ function render(){
   fb += '<div class="lbl">時間帯(開始時刻)<button class="sm" data-act="clr" data-v="tb">クリア</button></div><div class="row">' + TBS.map(function(t){
     return '<button class="' + (F.tb.indexOf(t[0]) >= 0 ? 'on' : '') + '" data-act="tb" data-v="' + t[0] + '">' + t[1] + '</button>';
   }).join('') + '</div>';
-  fb += '<div class="lbl">施設(選ばなければ全部)<button class="sm" data-act="clr" data-v="fac">クリア</button></div><div class="row">' + facList.map(function(f){
+  fb += '<div class="lbl">施設(選ばなければ全部)<button class="sm" data-act="clr" data-v="fac">クリア</button>' +
+        '<button class="sm' + (SOLO ? ' on' : '') + '" data-act="solo" title="オンの間は、押した施設だけが選ばれます">1つだけ' + (SOLO ? ' ON' : '') + '</button></div>';
+  // 選んでいる施設を、外しやすいように並べる(×を押すと外れる)
+  var selNames = facList.map(function(f){ return f.name; }).filter(function(n){ return F.fac.indexOf(n) >= 0; });
+  F.fac.forEach(function(n){ if (selNames.indexOf(n) < 0) selNames.push(n); });
+  if (selNames.length) fb += '<div class="row selrow"><span style="font-size:12px;color:var(--sub)">選択中</span>' + selNames.map(function(n){
+    return '<button class="chipx" data-act="fac" data-v="' + esc(n) + '" title="タップで外す">' + esc(shortFac(n)) + ' ×</button>';
+  }).join('') + '</div>';
+  fb += '<div class="row">' + facList.map(function(f){
     return '<button class="' + (F.fac.indexOf(f.name) >= 0 ? 'on' : '') + '" data-act="fac" data-v="' + esc(f.name) + '">' + esc(shortFac(f.name)) + exMark(f.name) + '</button>';
   }).join('') + '</div>';
   fb += '<div class="row" style="margin-top:8px"><button class="sm" data-act="clr" data-v="all">すべて解除</button></div>';
+  if (SOLO) fb += '<div class="note">「1つだけ」がオンです。施設ボタンを押すと、その施設だけになります。複数選ぶときは、もう一度「1つだけ」を押してオフにしてください。</div>';
   fb += (exNote() ? '<div class="note">' + exNote() + '</div>' : '') + '<div class="note">表示できるのは、巡回が集めた条件の範囲だけです。</div>';
   h += panel('絞り込み', 'ボタンで表示する空きを選べます', fb, 'pc-filter');
 
