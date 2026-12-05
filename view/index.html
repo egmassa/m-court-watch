@@ -15,7 +15,9 @@ button.zero.sel0{border-style:dashed}
 button.chipx.chip0{background:transparent;color:var(--sub);border:1px dashed var(--line);font-weight:400;opacity:.7}
 .fc{font-size:11px;opacity:.85;margin-left:2px}
 button.chipx{font-size:13px;padding:3px 9px;min-height:28px;border-radius:14px;background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700}
-.selrow{margin:8px 0 12px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:rgba(127,127,127,.08)}
+.selrow{margin:8px 0 10px;padding:8px 10px;border:2px solid #b794f6;border-radius:12px;background:rgba(183,148,246,.14)}
+.pickl{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:12px;color:var(--sub)}
+.pickl:after{content:'';flex:1;height:1px;background:var(--line)}
 .selrow .sl{font-size:12px;color:var(--sub);margin-right:2px}
 button.sm{font-size:12px;padding:2px 8px;min-height:24px;margin-left:6px;color:var(--sub)}
 input{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#222;color:var(--fg);min-width:0;flex:1}
@@ -117,7 +119,7 @@ input{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px 
 <div id="err"></div>
 <div id="app"></div>
 <section class="pn pc-cond" style="margin-top:14px"><div class="pnh"><span>条件の変更</span><small>別の画面に移ります</small></div><div class="pnb" style="text-align:center"><a href="../settings/" style="font-size:16px;font-weight:700;color:var(--accent)">監視の条件を変える</a><details style="margin-top:8px;text-align:left;font-size:13px;color:var(--sub)"><summary>説明</summary><p style="margin:6px 0 0">施設、曜日、時間、期間を決める画面です。変えた内容は、次の巡回から反映されます。</p></details></div></section>
-<div style="text-align:center;font-size:11px;color:var(--sub);margin-bottom:12px">Ver 3.31</div>
+<div style="text-align:center;font-size:11px;color:var(--sub);margin-bottom:12px">Ver 3.32</div>
 <script>
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbyLqv0r-_GbPBCpS6LxMdhgQwhka3iFRBPMqqyH_fDuKdG-qlFwuFd40B6u2rrpHczk/exec';
 function devId(){
@@ -454,9 +456,10 @@ function render(){
   var selLive = selNames.filter(function(n){ return fcOf(n) > 0; });
   if (selLive.length >= 2) selLive.forEach(function(n, i){ FCOL[n] = PALETTE[i % PALETTE.length]; });
   function colSt(n){ return FCOL[n] ? ' style="background:' + FCOL[n] + ';border-color:' + FCOL[n] + ';color:#111"' : ''; }
-  if (selNames.length) fb += '<div class="row selrow"><span class="sl">選択中</span>' + selNames.map(function(n){
+  if (selNames.length) fb += '<div class="row selrow"><span class="sl">選択中(×で外す)</span>' + selNames.map(function(n){
     return '<button class="chipx' + (fcOf(n) ? '' : ' chip0') + '" data-act="fac" data-v="' + esc(n) + '"' + colSt(n) + ' title="タップで外す">' + esc(shortFac(n)) + ' <span class="fc">' + fcOf(n) + '枠</span> ×</button>';
   }).join('') + '</div>';
+  if (selNames.length) fb += '<div class="pickl">施設を選ぶ</div>';
   fb += '<div class="row">' + facList.map(function(f){
     return '<button class="' + (F.fac.indexOf(f.name) >= 0 && fcOf(f.name) ? 'on' : '') + (fcOf(f.name) ? '' : ' zero' + (F.fac.indexOf(f.name) >= 0 ? ' sel0' : '')) + '" data-act="fac" data-v="' + esc(f.name) + '"' + (F.fac.indexOf(f.name) >= 0 ? colSt(f.name) : '') + '>' + esc(shortFac(f.name)) + exMark(f.name) + ' <span class="fc">' + fcOf(f.name) + '枠</span></button>';
   }).join('') + '</div>';
