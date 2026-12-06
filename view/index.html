@@ -119,7 +119,7 @@ input{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px 
 <div id="err"></div>
 <div id="app"></div>
 <section class="pn pc-cond" style="margin-top:14px"><div class="pnh"><span>条件の変更</span><small>別の画面に移ります</small></div><div class="pnb" style="text-align:center"><a href="../settings/" style="font-size:16px;font-weight:700;color:var(--accent)">監視の条件を変える</a><details style="margin-top:8px;text-align:left;font-size:13px;color:var(--sub)"><summary>説明</summary><p style="margin:6px 0 0">施設、曜日、時間、期間を決める画面です。変えた内容は、次の巡回から反映されます。</p></details></div></section>
-<div style="text-align:center;font-size:11px;color:var(--sub);margin-bottom:12px">Ver 3.32</div>
+<div style="text-align:center;font-size:11px;color:var(--sub);margin-bottom:12px">Ver 3.33</div>
 <script>
 var GAS_URL = 'https://script.google.com/macros/s/AKfycbyLqv0r-_GbPBCpS6LxMdhgQwhka3iFRBPMqqyH_fDuKdG-qlFwuFd40B6u2rrpHczk/exec';
 function devId(){
@@ -436,6 +436,8 @@ function render(){
   var FC = {};
   (DATA.slots || []).forEach(function(x){ if (x.date >= todayS && match(x, true)) FC[x.facility] = (FC[x.facility] || 0) + 1; });
   function fcOf(n){ return FC[n] || 0; }
+  // 並び順はそのまま、空きがある施設を先に、0枠の施設を後ろにまとめる(それぞれの中は今までの順)
+  facList = facList.filter(function(f){ return fcOf(f.name) > 0; }).concat(facList.filter(function(f){ return !fcOf(f.name); }));
   // 絞り込み
   var fb = '<div class="tabs">' + SITES.map(function(s){
     return '<button class="' + (F.site === s[0] ? 'on' : '') + '" data-act="site" data-v="' + s[0] + '">' + s[1] + '</button>';
@@ -465,7 +467,7 @@ function render(){
   }).join('') + '</div>';
   fb += '<div class="row" style="margin-top:8px"><button class="sm" data-act="clr" data-v="all">すべて解除</button></div>';
   if (SOLO) fb += '<div class="note">「1つだけ」がオンです。施設ボタンを押すと、その施設だけになります。複数選ぶときは、もう一度「1つだけ」を押してオフにしてください。</div>';
-  fb += (exNote() ? '<div class="note">' + exNote() + '</div>' : '') + '<div class="note">施設の数字は、いまの空きの枠数です(曜日・時間帯の絞り込みを掛けたあと)。0の施設は、選んでいても薄いままです。2施設以上を選ぶと、施設ごとに色が付き、カレンダーの色と同じになります。表示できるのは、巡回が集めた条件の範囲だけです。</div>';
+  fb += (exNote() ? '<div class="note">' + exNote() + '</div>' : '') + '<div class="note">施設の数字は、いまの空きの枠数です(曜日・時間帯の絞り込みを掛けたあと)。空きがある施設を先に並べ、0の施設は後ろに薄く並べます(選んでいても薄いままです)。2施設以上を選ぶと、施設ごとに色が付き、カレンダーの色と同じになります。表示できるのは、巡回が集めた条件の範囲だけです。</div>';
   h += panel('絞り込み', 'ボタンで表示する空きを選べます', fb, 'pc-filter');
 
   // 件数と表示の切り替え
