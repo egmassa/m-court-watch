@@ -53,7 +53,7 @@ select{width:100%}
   </div>
 
   <div id="app" class="hidden"></div>
-  <div class="last" style="text-align:center;margin-top:16px">Ver 3.14</div>
+  <div class="last" style="text-align:center;margin-top:16px">Ver 3.15</div>
 </div>
 
 <script>
@@ -66,7 +66,7 @@ var TAB = 'mitaka';
 var FUCHU_LIST = ['郷土の森庭球場','寿町庭球場','武蔵台庭球場','小柳庭球場（Ａ～Ｄ）','小柳庭球場E','押立庭球場','四谷庭球場','栄町庭球場','住吉庭球場','若松庭球場','西府庭球場','日新第２庭球場','紅葉丘庭球場','紅葉丘第２庭球場','平和の森庭球場'];
 var CAP = { toei: 2, fuchu: 6 }; // 施設の上限(全員の合計。サーバーの値で上書きする)
 var OWNER = false; // オーナーの合言葉のときだけ上限を変えられる
-var PERIODS = [['d14','今日から14日'],['d30','今日から30日'],['next','来月'],['this','今月']];
+var PERIODS = [['d14','今日から14日'],['d30','今日から30日'],['nextend','今日から来月末まで'],['next','来月'],['this','今月']];
 var TIMES = [['00:00','指定なし'],['09:00','9時以降'],['15:00','15時以降'],['16:00','16時以降'],['17:00','17時以降'],['18:00','18時以降'],['19:00','19時以降']];
 
 var C = null, D = null, BASE = null, SLOTS = [], CATALOG = {}, EXDEF = null, HOL = {}, HASH = null;
@@ -170,6 +170,7 @@ function range(p){
   var t = today();
   if (p.mode === 'days') return [t, addDays(t, p.days)];
   var y = Number(t.slice(0, 4)), m = Number(t.slice(5, 7));
+  if (p.which === 'nextend') { var ey = m === 12 ? y + 1 : y, em = m === 12 ? 1 : m + 1; return [t, lastDay(ey, em)]; }
   if (p.which === 'next') { var ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1; return [ny + '-' + pad(nm) + '-01', lastDay(ny, nm)]; }
   return [t, lastDay(y, m)];
 }
@@ -275,7 +276,7 @@ function siteCard(id, name){
     return '<option value="' + t[0] + '"' + (c.time_from === t[0] ? ' selected' : '') + '>' + t[1] + '</option>';
   }).join('') + '</select>';
 
-  h += '<div class="lbl">期間</div><select data-act="period" data-s="' + id + '">' + PERIODS.map(function(p){
+  h += '<div class="lbl">期間</div><select data-act="period" data-s="' + id + '">' + PERIODS.filter(function(p){ return p[0] !== 'nextend' || id === 'mitaka'; }).map(function(p){
     return '<option value="' + p[0] + '"' + (pKey(c.period) === p[0] ? ' selected' : '') + '>' + p[1] + '</option>';
   }).join('') + '</select>';
 

@@ -1,4 +1,4 @@
-// Ver 3.2
+// Ver 3.3
 // 友達が決めた条件を GAS から取り、巡回が読むファイルに書く。
 // 失敗しても巡回は止めない(その場合は config.yml の値で動く)。
 const fs = require('fs');
@@ -14,6 +14,11 @@ const diffDays = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400e3)
 function periodOf(p, today) {
   if (p && p.mode === 'days') return { days_ahead: Number(p.days) || 14, date_from: '' };
   const [y, m] = today.split('-').map(Number);
+  if (p && p.mode === 'month' && p.which === 'nextend') {
+    // 今日から来月末まで(三鷹用。date_from は付けず、今日から)
+    const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
+    return { days_ahead: Math.max(1, diffDays(today, lastDay(ny, nm))), date_from: '' };
+  }
   if (p && p.mode === 'month' && p.which === 'next') {
     const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
     const first = `${ny}-${String(nm).padStart(2, '0')}-01`;
