@@ -1,4 +1,4 @@
-// Ver 3.16(履歴は利用日が過ぎた記録を外し、上限は4000件。除外コート番号を設定画面から決められる。当日の空きはLINEに送らない)
+// Ver 3.17(府中のトップを開けないとき3回までやり直す。履歴は利用日が過ぎた記録を外し、上限は4000件。除外コート番号を設定画面から決められる。当日の空きはLINEに送らない)
 // テニスコート 空き監視スクリプト(GitHub Actions 用)
 //   三鷹市   … コートチェッカー(mitaka-tennis-checker.user.js)と同じデータ
 //               https://yoyaku-mitaka.jp/reservation/room-data/{roomId}/month?year=&month=
@@ -465,7 +465,15 @@ const FUCHU = {
 
     try {
       step('トップを開く');
-      await page.goto(this.bookUrl, { waitUntil: 'load' });
+      // サイトが最初の応答を返さないことがたまにある(about:blank のまま60秒待って失敗する)。短めに待って、数回やり直す
+      for (let attempt = 1; ; attempt++) {
+        try { await page.goto(this.bookUrl, { waitUntil: 'load', timeout: 45000 }); break; }
+        catch (e) {
+          if (attempt >= 3) throw e;
+          log(`  府中: トップを開けず、やり直します(${attempt}回目の失敗: ${String(e.message).split('\n')[0]})`);
+          await sleep(5000 * attempt);
+        }
+      }
       await sleep(1000);
       step('テニスを選ぶ');
       await page.waitForSelector('#category_06', { state: 'attached' });
@@ -677,7 +685,7 @@ async function saveState(extra = {}) {
 // ---------------- メイン ----------------
 (async () => {
   const reset = process.env.RESET === 'true';
-  console.log('Ver 3.16');
+  console.log('Ver 3.17');
   let prevAll;
   try { prevAll = await loadState(); } catch (e) { log('前回の記録を読めません: ' + e.message); process.exit(1); }
   STATE_CUR = prevAll;
