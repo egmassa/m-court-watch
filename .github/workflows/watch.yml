@@ -1,3 +1,4 @@
+# Ver 3.18(府中のブラウザ準備が失敗したとき、3回やり直す)
 name: コート空き監視
 
 on:
@@ -72,7 +73,18 @@ jobs:
         if: always()
         run: |
           if node fuchu-on.js; then
-            npx playwright install --with-deps chromium
+            # GitHub側のパッケージ一覧が一時的に取れないと失敗する(Unable to locate package)ことがある。3回までやり直し、
+            # それでもだめなら、ブラウザ本体だけ入れる(必要なライブラリは実行環境に入っていることが多い)
+            ok=0
+            for i in 1 2 3; do
+              if npx playwright install --with-deps chromium; then ok=1; break; fi
+              echo "ブラウザの準備に失敗(${i}回目)。やり直します"
+              sleep $((i * 20))
+            done
+            if [ "$ok" != 1 ]; then
+              echo "ライブラリなしで、ブラウザ本体だけ入れます"
+              npx playwright install chromium
+            fi
           else
             echo "府中の監視はオフ"
           fi
